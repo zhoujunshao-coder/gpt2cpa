@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChatGPT Session -> CPA / sub2api</title>
+    <meta name="theme-color" content="#24505a" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7f8;
+        --surface: #ffffff;
+        --surface-soft: #f0f4f5;
+        --line: #d9e1e4;
+        --line-strong: #b9c8ce;
+        --text: #142126;
+        --muted: #64747c;
+        --accent: #24505a;
+        --accent-strong: #173941;
+        --danger: #a33b3b;
+        --warning: #8a5a14;
+        --success: #1e6b50;
+        --shadow: 0 16px 44px rgba(20, 33, 38, 0.08);
+        --radius: 8px;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        --sans: "Inter", "Avenir Next", "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        font-family: var(--sans);
+        color: var(--text);
+        background:
+          linear-gradient(180deg, rgba(36, 80, 90, 0.06), transparent 240px),
+          var(--bg);
+      }
+
+      button,
+      input,
+      textarea {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+      }
+
+      .app {
+        width: min(1280px, calc(100vw - 32px));
+        margin: 0 auto;
+        padding: 22px 0 28px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 16px;
+      }
+
+      .title-block {
+        min-width: 0;
+      }
+
+      .eyebrow {
+        margin: 0 0 7px;
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.65rem, 3vw, 2.7rem);
+        line-height: 1.08;
+      }
+
+      .meta-row,
+      .actions,
+      .input-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .meta-row {
+        justify-content: flex-end;
+      }
+
+      .meta-chip {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 0.86rem;
+        white-space: nowrap;
+      }
+
+      .github-link {
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .github-link:hover,
+      .button-secondary:hover,
+      .button-ghost:hover {
+        border-color: var(--line-strong);
+        background: var(--surface-soft);
+      }
+
+      .toolbar,
+      .workspace {
+        display: grid;
+        gap: 12px;
+      }
+
+      .toolbar {
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .segmented {
+        display: inline-grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: min(480px, 100%);
+        padding: 4px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      .segmented button {
+        min-height: 38px;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .segmented button[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 9px 13px;
+        border-radius: var(--radius);
+        cursor: pointer;
+      }
+
+      .button-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .button-primary:hover {
+        background: var(--accent-strong);
+      }
+
+      .button-secondary,
+      .button-ghost {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--text);
+      }
+
+      .button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+
+      .panel {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+        box-shadow: var(--shadow);
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-head h2 {
+        margin: 0;
+        font-size: 1rem;
+      }
+
+      .panel-head p {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.45;
+      }
+
+      .panel-body {
+        padding: 14px 16px 16px;
+      }
+
+      .session-guide,
+      .notice,
+      .issues {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .session-guide {
+        border: 1px solid rgba(36, 80, 90, 0.34);
+        border-left: 5px solid var(--accent);
+        background: #eaf5f7;
+      }
+
+      .notice {
+        border: 1px solid rgba(138, 90, 20, 0.22);
+        background: #fffaf0;
+        color: var(--warning);
+      }
+
+      .issues {
+        display: none;
+        border: 1px solid rgba(163, 59, 59, 0.22);
+        background: #fff7f7;
+        color: var(--danger);
+      }
+
+      .issues.is-visible {
+        display: block;
+      }
+
+      .session-guide strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .session-warning {
+        margin-top: 8px;
+        color: var(--danger);
+        font-weight: 700;
+      }
+
+      .server-note {
+        margin: 0 0 12px;
+        padding: 12px 14px;
+        border: 1px solid rgba(36, 80, 90, 0.16);
+        border-radius: var(--radius);
+        background: #f7fbfb;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+
+      textarea {
+        display: block;
+        width: 100%;
+        min-height: 430px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 12px;
+        background: #fbfcfd;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.84rem;
+        line-height: 1.5;
+        white-space: pre;
+      }
+
+      textarea[readonly] {
+        background: #f8fafb;
+      }
+
+      textarea:focus {
+        outline: 2px solid rgba(36, 80, 90, 0.22);
+        border-color: var(--accent);
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .stat {
+        min-height: 72px;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface-soft);
+      }
+
+      .stat-value {
+        font-family: var(--mono);
+        font-size: 1.22rem;
+        font-weight: 800;
+      }
+
+      .stat-label {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+
+      .accounts {
+        overflow: auto;
+        max-height: 212px;
+        margin-bottom: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 0.86rem;
+      }
+
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--surface-soft);
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 800;
+      }
+
+      tr:last-child td {
+        border-bottom: 0;
+      }
+
+      .cell-clip {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .status-line {
+        min-height: 22px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 0.88rem;
+        line-height: 1.45;
+      }
+
+      .status-line.is-ok {
+        color: var(--success);
+      }
+
+      .status-line.is-error {
+        color: var(--danger);
+      }
+
+      @media (max-width: 960px) {
+        .topbar,
+        .toolbar,
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+
+        .meta-row,
+        .actions {
+          justify-content: flex-start;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .app {
+          width: min(100vw - 20px, 1280px);
+          padding-top: 14px;
+        }
+
+        .summary {
+          grid-template-columns: 1fr;
+        }
+
+        .input-actions,
+        .actions {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+
+        .button,
+        .segmented {
+          width: 100%;
+        }
+
+        textarea {
+          min-height: 320px;
+          font-size: 0.8rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div class="title-block">
+          <p class="eyebrow">Go Powered Converter</p>
+          <h1>ChatGPT Session -> CPA / sub2api</h1>
+        </div>
+        <div class="meta-row">
+          <span class="meta-chip">页面由 Go 服务托管</span>
+          <span class="meta-chip">转换逻辑在后端执行</span>
+          <a class="meta-chip github-link" href="https://github.com/gtxx3600/GPTSession2CPAandSub2API" target="_blank" rel="noreferrer">
+            GitHub 源码
+          </a>
+        </div>
+      </header>
+
+      <section class="toolbar">
+        <div class="segmented" role="group" aria-label="输出格式">
+          <button type="button" data-format="sub2api" aria-pressed="true">sub2api</button>
+          <button type="button" data-format="cpa" aria-pressed="false">CPA</button>
+        </div>
+        <div class="actions">
+          <button class="button button-secondary" id="copy-output" type="button" disabled>复制输出</button>
+          <button class="button button-primary" id="download-output" type="button" disabled>下载 JSON</button>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Session JSON</h2>
+              <p>粘贴 ChatGPT Web session，或导入一个或多个 JSON 文件。</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="session-guide">
+              <strong>Session 数据获取方式</strong>
+              <div>先登录 ChatGPT，然后打开 <a href="https://chatgpt.com/api/auth/session" target="_blank" rel="noreferrer">https://chatgpt.com/api/auth/session</a>，复制完整 JSON 到下方输入框。</div>
+              <div class="session-warning">这段 JSON 包含 accessToken 和 sessionToken，属于敏感登录凭证，不要发给别人。</div>
+            </div>
+
+            <div class="server-note">
+              现在由 Go 后端处理解析与转换。页面只负责收集输入、展示结果和下载输出。
+            </div>
+
+            <input class="hidden" id="file-input" type="file" accept=".json,application/json" multiple />
+            <div class="input-actions">
+              <button class="button button-secondary" id="pick-files" type="button">选择文件</button>
+              <button class="button button-secondary" id="load-example" type="button">填入示例</button>
+              <button class="button button-ghost" id="clear-input" type="button">清空</button>
+            </div>
+            <textarea
+              id="session-input"
+              spellcheck="false"
+              placeholder='{"user":{"email":"mark@example.com"},"expires":"2026-08-06T14:29:36.155Z","account":{"id":"...","planType":"plus"},"accessToken":"...","sessionToken":"..."}'
+            ></textarea>
+            <div class="status-line" id="input-status">等待输入。</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>转换结果</h2>
+              <p id="output-subtitle">当前输出为 sub2api 导入 JSON。</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <p class="notice" id="cpa-notice">
+              ChatGPT Web session 通常没有 `refresh_token`。如果缺少真实 `id_token`，后端会生成一个可供 CPA 解析的占位 token。
+            </p>
+
+            <div class="summary">
+              <div class="stat">
+                <div class="stat-value" id="stat-count">0</div>
+                <div class="stat-label">账号数</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value" id="stat-format">sub2api</div>
+                <div class="stat-label">输出格式</div>
+              </div>
+              <div class="stat">
+                <div class="stat-value" id="stat-errors">0</div>
+                <div class="stat-label">跳过项</div>
+              </div>
+            </div>
+
+            <div class="accounts">
+              <table>
+                <thead>
+                  <tr>
+                    <th>名称</th>
+                    <th>邮箱</th>
+                    <th>过期时间</th>
+                    <th>来源</th>
+                  </tr>
+                </thead>
+                <tbody id="account-body">
+                  <tr>
+                    <td colspan="4" class="empty">暂无可转换账号。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="issues" id="issues"></div>
+            <textarea id="output" readonly spellcheck="false" placeholder="转换后的 JSON 会显示在这里。"></textarea>
+            <div class="status-line" id="output-status">暂无输出。</div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const OUTPUT_LABELS = {
+          sub2api: "sub2api",
+          cpa: "CPA",
+        };
+
+        const exampleSession = {
+          user: {
+            id: "user-example",
+            email: "mark@example.com",
+          },
+          expires: "2026-08-06T14:29:36.155Z",
+          account: {
+            id: "00000000-0000-4000-9000-000000000000",
+            planType: "plus",
+          },
+          accessToken: "paste-real-access-token-here",
+          sessionToken: "paste-real-session-token-here",
+          authProvider: "openai",
+        };
+
+        const state = {
+          format: "sub2api",
+          converted: [],
+          skipped: [],
+          outputText: "",
+          inFlightId: 0,
+        };
+
+        const elements = {
+          accountBody: document.querySelector("#account-body"),
+          clearInput: document.querySelector("#clear-input"),
+          copyOutput: document.querySelector("#copy-output"),
+          cpaNotice: document.querySelector("#cpa-notice"),
+          downloadOutput: document.querySelector("#download-output"),
+          fileInput: document.querySelector("#file-input"),
+          formatButtons: Array.from(document.querySelectorAll("[data-format]")),
+          input: document.querySelector("#session-input"),
+          inputStatus: document.querySelector("#input-status"),
+          issues: document.querySelector("#issues"),
+          loadExample: document.querySelector("#load-example"),
+          output: document.querySelector("#output"),
+          outputStatus: document.querySelector("#output-status"),
+          outputSubtitle: document.querySelector("#output-subtitle"),
+          pickFiles: document.querySelector("#pick-files"),
+          statCount: document.querySelector("#stat-count"),
+          statErrors: document.querySelector("#stat-errors"),
+          statFormat: document.querySelector("#stat-format"),
+        };
+
+        function escapeHtml(value) {
+          return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+        }
+
+        function sanitizeFileToken(value, fallback = "chatgpt-session") {
+          const base = String(value || fallback)
+            .trim()
+            .replace(/\.[^.]+$/u, "")
+            .replace(/[\\/:*?"<>|]+/g, "-")
+            .replace(/\s+/g, "-")
+            .replace(/-+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .toLowerCase()
+            .slice(0, 80);
+          return base || fallback;
+        }
+
+        function getTimestampToken(date = new Date()) {
+          const pad = (value) => String(value).padStart(2, "0");
+          return [
+            date.getFullYear(),
+            pad(date.getMonth() + 1),
+            pad(date.getDate()),
+          ].join("-") + "_" + [
+            pad(date.getHours()),
+            pad(date.getMinutes()),
+            pad(date.getSeconds()),
+          ].join("-");
+        }
+
+        function formatDisplayDate(value) {
+          if (!value) {
+            return "";
+          }
+
+          const date = new Date(value);
+          if (Number.isNaN(date.getTime())) {
+            return value;
+          }
+
+          const pad = (item) => String(item).padStart(2, "0");
+          return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function setStatus(element, text, tone = "") {
+          element.textContent = text;
+          element.classList.toggle("is-ok", tone === "ok");
+          element.classList.toggle("is-error", tone === "error");
+        }
+
+        function renderAccounts() {
+          if (!state.converted.length) {
+            elements.accountBody.innerHTML = '<tr><td colspan="4" class="empty">暂无可转换账号。</td></tr>';
+            return;
+          }
+
+          elements.accountBody.innerHTML = state.converted.map((item) => `
+            <tr>
+              <td><div class="cell-clip" title="${escapeHtml(item.name)}">${escapeHtml(item.name || "-")}</div></td>
+              <td><div class="cell-clip" title="${escapeHtml(item.email)}">${escapeHtml(item.email || "-")}</div></td>
+              <td><div class="cell-clip" title="${escapeHtml(item.expiresAt)}">${escapeHtml(formatDisplayDate(item.expiresAt) || "-")}</div></td>
+              <td><div class="cell-clip" title="${escapeHtml(item.sourceName)}">${escapeHtml(item.sourceName || "pasted-json")}</div></td>
+            </tr>
+          `).join("");
+        }
+
+        function renderIssues() {
+          if (!state.skipped.length) {
+            elements.issues.classList.remove("is-visible");
+            elements.issues.textContent = "";
+            return;
+          }
+
+          elements.issues.classList.add("is-visible");
+          elements.issues.innerHTML = state.skipped
+            .map((item) => `<div>${escapeHtml(item.sourceName || "input")} ${escapeHtml(item.path || "")}: ${escapeHtml(item.reason)}</div>`)
+            .join("");
+        }
+
+        function updateOutput() {
+          elements.output.value = state.outputText;
+          elements.copyOutput.disabled = !state.outputText;
+          elements.downloadOutput.disabled = !state.outputText;
+          elements.statCount.textContent = String(state.converted.length);
+          elements.statErrors.textContent = String(state.skipped.length);
+          elements.statFormat.textContent = OUTPUT_LABELS[state.format];
+          elements.outputSubtitle.textContent = `当前输出为 ${OUTPUT_LABELS[state.format]} 导入 JSON。`;
+          elements.cpaNotice.style.display = state.format === "sub2api" ? "none" : "block";
+
+          renderAccounts();
+          renderIssues();
+
+          if (state.outputText) {
+            setStatus(elements.outputStatus, `已生成 ${state.converted.length} 个账号。`, "ok");
+          } else {
+            setStatus(elements.outputStatus, "暂无输出。", state.skipped.length ? "error" : "");
+          }
+        }
+
+        async function requestConvert() {
+          const text = elements.input.value;
+          const requestId = ++state.inFlightId;
+
+          if (!text.trim()) {
+            state.converted = [];
+            state.skipped = [];
+            state.outputText = "";
+            updateOutput();
+            setStatus(elements.inputStatus, "等待输入。");
+            return;
+          }
+
+          setStatus(elements.inputStatus, "正在调用 Go 服务解析…");
+
+          try {
+            const response = await fetch("/api/convert", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                format: state.format,
+                input: text,
+              }),
+            });
+
+            const data = await response.json();
+            if (requestId !== state.inFlightId) {
+              return;
+            }
+
+            if (!response.ok) {
+              throw new Error(data.error || "转换失败");
+            }
+
+            state.converted = Array.isArray(data.converted) ? data.converted : [];
+            state.skipped = Array.isArray(data.skipped) ? data.skipped : [];
+            state.outputText = data.outputText || "";
+            updateOutput();
+
+            if (state.converted.length) {
+              setStatus(elements.inputStatus, `解析完成：${state.converted.length} 个账号，跳过 ${state.skipped.length} 项。`, "ok");
+            } else {
+              setStatus(elements.inputStatus, "没有可转换账号。", "error");
+            }
+          } catch (error) {
+            if (requestId !== state.inFlightId) {
+              return;
+            }
+
+            state.converted = [];
+            state.skipped = [{
+              sourceName: "pasted-json",
+              path: "$",
+              reason: error instanceof Error ? error.message : "转换失败",
+            }];
+            state.outputText = "";
+            updateOutput();
+            setStatus(elements.inputStatus, error instanceof Error ? error.message : "转换失败", "error");
+          }
+        }
+
+        let convertTimer;
+        function scheduleConvert() {
+          window.clearTimeout(convertTimer);
+          convertTimer = window.setTimeout(requestConvert, 180);
+        }
+
+        function downloadOutput() {
+          if (!state.outputText) {
+            return;
+          }
+
+          const first = state.converted[0];
+          const base = sanitizeFileToken(first?.email || first?.name || state.format);
+          const fileName = `${base}.${state.format}.${getTimestampToken()}.json`;
+          const blob = new Blob([state.outputText], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = fileName;
+          document.body.append(anchor);
+          anchor.click();
+          anchor.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function copyOutput() {
+          if (!state.outputText) {
+            return;
+          }
+
+          try {
+            await navigator.clipboard.writeText(state.outputText);
+          } catch {
+            elements.output.select();
+            document.execCommand("copy");
+          }
+
+          setStatus(elements.outputStatus, "已复制到剪贴板。", "ok");
+        }
+
+        async function readFiles(files) {
+          const jsonFiles = Array.from(files).filter((file) => file.name.toLowerCase().endsWith(".json"));
+          if (!jsonFiles.length) {
+            setStatus(elements.inputStatus, "没有选择 JSON 文件。", "error");
+            return;
+          }
+
+          const documents = [];
+          for (const file of jsonFiles) {
+            documents.push(await file.text());
+          }
+
+          elements.input.value = documents.length === 1 ? documents[0] : `[\n${documents.join(",\n")}\n]`;
+          scheduleConvert();
+        }
+
+        elements.formatButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            state.format = button.dataset.format;
+            elements.formatButtons.forEach((item) => {
+              item.setAttribute("aria-pressed", String(item === button));
+            });
+            scheduleConvert();
+          });
+        });
+
+        elements.input.addEventListener("input", scheduleConvert);
+        elements.copyOutput.addEventListener("click", copyOutput);
+        elements.downloadOutput.addEventListener("click", downloadOutput);
+        elements.pickFiles.addEventListener("click", () => elements.fileInput.click());
+        elements.fileInput.addEventListener("change", (event) => {
+          readFiles(event.target.files);
+          event.target.value = "";
+        });
+        elements.clearInput.addEventListener("click", () => {
+          elements.input.value = "";
+          requestConvert();
+        });
+        elements.loadExample.addEventListener("click", () => {
+          elements.input.value = JSON.stringify(exampleSession, null, 2);
+          scheduleConvert();
+        });
+
+        updateOutput();
+      })();
+    </script>
+  </body>
+</html>
